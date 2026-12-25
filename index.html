@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>冬休みのやること｜支援業務・活動記録</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Hiragino Kaku Gothic ProN"', '"Yu Gothic"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            paper: '#f6f4ef',
+            surface: '#ffffff',
+            rule: '#dedad2',
+            ink: '#1c2120',
+            muted: '#5b6462',
+            hayaban: { fg: '#245747', bg: '#eef5f2', bd: '#bdd7cc' },
+            nakaban: { fg: '#9a5b13', bg: '#fdf4e7', bd: '#ebd0a7' },
+            osobon:  { fg: '#26496b', bg: '#eef3f8', bd: '#c0d1e2' },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f6f4ef;
+      color: #1c2120;
+      font-feature-settings: "palt";
+    }
+    .num { font-variant-numeric: tabular-nums; }
+    .now-row {
+      background-color: #fdf4e7 !important;
+      box-shadow: inset 4px 0 0 #9a5b13;
+    }
+    .print-meta { display: none; }
+    @media print {
+      @page { size: A4 portrait; margin: 10mm; }
+      body { background: #ffffff !important; color: #1c2120 !important; font-size: 10.5pt; }
+      .no-print { display: none !important; }
+      .print-meta { display: block !important; }
+      .sheet { border: 1px solid #1c2120 !important; box-shadow: none !important; break-inside: avoid; }
+      body.print-schedule-only .print-omit-schedule { display: none !important; }
+      body.print-schedule-only #tab-today { display: block !important; }
+      body.print-schedule-only #schedule-card { border: 1.5px solid #1c2120 !important; margin: 0 !important; }
+      body.print-schedule-only table { font-size: 9.5pt; }
+      body.print-schedule-only th, body.print-schedule-only td { padding: 4px 6px !important; }
+      /* 印刷時のスタッフ名・当番バッジを高コントラスト・太字・大サイズ化 */
+      .print-staff-chip,
+      .print-staff-names,
+      #staff-hayaban span,
+      #staff-nakaban span,
+      #staff-osobon span,
+      #today-shift-editors span {
+        color: #000000 !important;
+        background-color: #ffffff !important;
+        border: 1.5px solid #000000 !important;
+        font-weight: 900 !important;
+        font-size: 15px !important;
+        line-height: 1.3 !important;
+        opacity: 1 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      #print-schedule-meta,
+      #print-schedule-meta .print-staff-name {
+        color: #000000 !important;
+        font-size: 14px !important;
+        font-weight: 800 !important;
+        line-height: 1.45 !important;
+        opacity: 1 !important;
+      }
+      #print-schedule-meta .print-staff-name {
+        display: inline-block;
+        padding: 1px 6px;
+        margin: 0 2px;
+        border: 1.5px solid #000000;
+        background-color: #ffffff !important;
+        font-size: 15px !important;
+        font-weight: 900 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 通知トースト -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden bg-ink text-white text-sm px-4 py-2.5 border border-ink no-print"></div>
+
+  <!-- 確認ダイアログ -->
+  <div id="confirm-dialog" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/35 p-4 no-print">
+    <div class="bg-surface border border-ink max-w-sm w-full p-5 space-y-4">
+      <h2 id="confirm-title" class="text-base font-bold">確認</h2>
+      <p id="confirm-msg" class="text-sm text-muted leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirm-cancel" type="button" class="px-3.5 py-1.5 text-sm border border-rule bg-paper hover:bg-stone-200">キャンセル</button>
+        <button id="confirm-ok" type="button" class="px-3.5 py-1.5 text-sm border border-red-800 bg-red-700 text-white hover:bg-red-800">実行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1段コンパクトヘッダー -->
+  <header class="sticky top-0 z-30 bg-surface border-b border-ink no-print">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 min-h-[3.5rem] py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <span class="text-xs font-bold tracking-wider uppercase px-2 py-0.5 border border-ink bg-paper">2026–27 冬</span>
+        <h1 class="text-base font-bold tracking-tight">冬休み支援業務・活動記録</h1>
+        <span id="clock" class="num text-xs text-muted hidden sm:inline">--:--</span>
+      </div>
+
+      <!-- 3タブ -->
+      <nav class="flex border border-rule bg-paper" role="tablist">
+        <button data-tab="today" class="tab-btn px-3 py-1.5 text-xs sm:text-sm font-bold border-r border-rule">日別入力・表</button>
+        <button data-tab="roster" class="tab-btn px-3 py-1.5 text-xs sm:text-sm font-bold border-r border-rule">日別編成</button>
+        <button data-tab="customize" class="tab-btn px-3 py-1.5 text-xs sm:text-sm font-bold">マスタ・設定</button>
+      </nav>
+
+      <!-- 操作ボタン群 -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="save-now-btn" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-bold bg-hayaban-fg text-white border border-hayaban-fg hover:opacity-95">
+          保存
+        </button>
+        <span id="last-saved-label" class="num text-[11px] text-muted hidden xl:inline">未保存</span>
+        <button id="header-reset-members-btn" type="button" class="px-2.5 py-1.5 text-xs font-medium bg-paper border border-rule hover:bg-stone-200">
+          初期メンバー反映
+        </button>
+        <button id="print-schedule-btn" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-bold bg-ink text-white border border-ink hover:bg-stone-800">
+          スケジュール印刷
+        </button>
+        <button id="print-all-btn" type="button" class="px-2.5 py-1.5 text-xs font-medium bg-surface border border-rule hover:bg-paper">
+          全体印刷
+        </button>
+        <button id="export-btn" type="button" class="px-2.5 py-1.5 text-xs font-medium bg-surface border border-rule hover:bg-paper">
+          JSON出力
+        </button>
+        <label class="px-2.5 py-1.5 text-xs font-medium bg-surface border border-rule hover:bg-paper cursor-pointer">
+          JSON取込
+          <input id="import-input" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+        <button id="reset-btn" type="button" class="px-2.5 py-1.5 text-xs font-medium text-red-800 bg-surface border border-rule hover:bg-red-50">
+          全初期化
+        </button>
+      </div>
+    </div>
+
+    <!-- 日付切替ストリップ（2026/12/25〜2027/1/8 平日） -->
+    <div class="border-t border-rule bg-paper">
+      <div class="max-w-7xl mx-auto px-3 sm:px-5 py-1.5 flex items-center gap-1.5 overflow-x-auto">
+        <button id="prev-date-btn" type="button" class="px-2 py-1 text-xs border border-rule bg-surface hover:bg-stone-100 shrink-0" aria-label="前の日">◀</button>
+        <div id="date-strip" class="flex items-center gap-1"></div>
+        <button id="next-date-btn" type="button" class="px-2 py-1 text-xs border border-rule bg-surface hover:bg-stone-100 shrink-0" aria-label="次の日">▶</button>
+        <input id="date-picker" type="date" class="ml-auto num text-xs border border-rule bg-surface px-2 py-1 shrink-0" />
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-5 space-y-5">
+
+    <!-- ==================== タブ1: 日別入力・表 ==================== -->
+    <section id="tab-today" class="space-y-5">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <div class="xl:col-span-8 space-y-5">
+          <!-- KPIストリップ -->
+          <div class="sheet bg-surface border border-rule grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-rule print-omit-schedule">
+            <div class="p-3.5">
+              <div class="text-xs text-muted font-medium">対象日</div>
+              <div id="kpi-date" class="num text-base font-bold mt-0.5"></div>
+              <div id="kpi-shift-summary" class="text-xs text-muted truncate mt-0.5"></div>
+            </div>
+            <div class="p-3.5">
+              <div class="text-xs text-muted font-medium">役割チェック</div>
+              <div id="kpi-roles" class="num text-lg font-bold mt-0.5">0 / 0</div>
+              <div class="w-full h-1.5 bg-paper border border-rule mt-1.5">
+                <div id="kpi-roles-bar" class="h-full bg-hayaban-fg transition-all" style="width:0%"></div>
+              </div>
+            </div>
+            <div class="p-3.5">
+              <div class="text-xs text-muted font-medium">利用する生徒</div>
+              <div id="kpi-students" class="num text-lg font-bold mt-0.5">0名</div>
+              <div class="text-xs text-muted mt-0.5">帰りの時間・弁当入力可</div>
+            </div>
+            <div class="p-3.5 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs text-muted font-medium">弁当合計（LINE用）</div>
+                <div id="kpi-bento" class="num text-lg font-bold text-nakaban-fg mt-0.5">0食</div>
+                <div id="kpi-bento-mode" class="text-xs text-muted mt-0.5">弁当フラグ連動</div>
+              </div>
+              <button id="copy-line-btn" type="button" class="px-2.5 py-1.5 text-xs font-bold border border-rule bg-paper hover:bg-stone-200 shrink-0">
+                LINEコピー
+              </button>
+            </div>
+          </div>
+
+          <!-- その日の当番スタッフ（早番・中番・遅番・応援） -->
+          <div class="sheet bg-surface border border-rule p-4 space-y-3 print-omit-schedule">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2">
+              <div>
+                <h2 class="text-sm font-bold">本日の当番スタッフ（早番・中番・遅番・応援）</h2>
+                <p class="text-xs text-muted">プルダウンで追加、×で解除。日次申し送りも保存できます。</p>
+              </div>
+              <button id="jump-roster-btn" type="button" class="text-xs font-bold underline text-osobon-fg no-print">日別編成へ</button>
+            </div>
+            <div id="today-shift-editors" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+            <div>
+              <label for="staff-day-note" class="block text-xs font-bold text-muted mb-1">スタッフ申し送り・勤務メモ</label>
+              <input id="staff-day-note" type="text" placeholder="応援の時間、交代予定、引き継ぎ事項など" class="w-full border border-rule bg-paper px-3 py-2 text-sm focus:bg-surface focus:outline-none focus:border-ink" />
+            </div>
+          </div>
+
+          <!-- その日の利用する生徒（チェック＋帰りの時間＋弁当有無＋メモ） -->
+          <div class="sheet bg-surface border border-rule p-4 space-y-3 print-omit-schedule">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2">
+              <div>
+                <h2 class="text-sm font-bold">本日の利用する生徒（出席・帰りの時間・弁当）</h2>
+                <p id="today-child-count" class="num text-xs text-muted"></p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 no-print">
+                <button id="today-all-btn" type="button" class="px-2.5 py-1 text-xs font-bold border border-rule bg-paper hover:bg-stone-200">全員出席</button>
+                <button id="today-none-btn" type="button" class="px-2.5 py-1 text-xs font-bold border border-rule bg-paper hover:bg-stone-200">全員解除</button>
+                <input id="quick-add-child" type="text" placeholder="生徒を追加" class="w-28 border border-rule bg-paper px-2 py-1 text-xs" />
+                <button id="quick-add-child-btn" type="button" class="px-2.5 py-1 text-xs font-bold bg-ink text-white">追加</button>
+              </div>
+            </div>
+            <div id="today-students-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+            <div>
+              <label for="day-memo" class="block text-xs font-bold text-muted mb-1">本日の連絡事項・特記事項</label>
+              <textarea id="day-memo" rows="2" placeholder="帰りの時間変更、弁当連絡、送迎メモなど" class="w-full border border-rule bg-paper px-3 py-2 text-sm focus:bg-surface focus:outline-none focus:border-ink"></textarea>
+            </div>
+          </div>
+
+          <!-- 当番役割表（3列壁貼りカード） -->
+          <div class="space-y-2 print-omit-schedule">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold tracking-wide uppercase text-muted">当番別 役割チェック</h2>
+              <button id="reset-checks-btn" type="button" class="text-xs underline text-muted hover:text-ink no-print">チェック解除</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              <article class="sheet bg-surface border border-rule flex flex-col">
+                <div class="px-3.5 py-2 bg-hayaban-bg border-b border-hayaban-bd flex items-center justify-between">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-bold px-2 py-0.5 bg-hayaban-fg text-white">早番</span>
+                    <span class="text-xs font-bold text-hayaban-fg">8:00〜</span>
+                  </div>
+                  <span id="cnt-hayaban" class="num text-xs font-bold text-hayaban-fg">0/0</span>
+                </div>
+                <div id="staff-hayaban" class="px-3.5 pt-2 flex flex-wrap gap-1"></div>
+                <ul id="list-hayaban" class="p-3.5 space-y-2 flex-1"></ul>
+              </article>
+
+              <article class="sheet bg-surface border border-rule flex flex-col">
+                <div class="px-3.5 py-2 bg-nakaban-bg border-b border-nakaban-bd flex items-center justify-between">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-bold px-2 py-0.5 bg-nakaban-fg text-white">中番</span>
+                    <span class="text-xs font-bold text-nakaban-fg">8:30〜</span>
+                  </div>
+                  <span id="cnt-nakaban" class="num text-xs font-bold text-nakaban-fg">0/0</span>
+                </div>
+                <div id="staff-nakaban" class="px-3.5 pt-2 flex flex-wrap gap-1"></div>
+                <ul id="list-nakaban" class="p-3.5 space-y-2 flex-1"></ul>
+              </article>
+
+              <article class="sheet bg-surface border border-rule flex flex-col">
+                <div class="px-3.5 py-2 bg-osobon-bg border-b border-osobon-bd flex items-center justify-between">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-bold px-2 py-0.5 bg-osobon-fg text-white">遅番</span>
+                    <span class="text-xs font-bold text-osobon-fg">9:30〜（児発）</span>
+                  </div>
+                  <span id="cnt-osobon" class="num text-xs font-bold text-osobon-fg">0/0</span>
+                </div>
+                <div id="staff-osobon" class="px-3.5 pt-2 flex flex-wrap gap-1"></div>
+                <ul id="list-osobon" class="p-3.5 space-y-2 flex-1"></ul>
+              </article>
+            </div>
+          </div>
+
+          <!-- タイムスケジュール表（日別編集＋単独印刷対象） -->
+          <div id="schedule-card" class="sheet bg-surface border border-rule">
+            <div class="print-meta px-4 pt-3 pb-2 border-b border-ink">
+              <div class="flex justify-between items-baseline">
+                <h2 class="text-base font-bold">タイムスケジュール（8:00–18:30）</h2>
+                <span id="print-schedule-date" class="num text-xs font-bold"></span>
+              </div>
+              <div id="print-schedule-meta" class="text-xs mt-1"></div>
+            </div>
+
+            <div class="px-4 py-3 border-b border-rule flex flex-wrap items-center justify-between gap-2 no-print">
+              <div>
+                <h2 class="text-base font-bold">本日のタイムスケジュール</h2>
+                <p class="text-xs text-muted">追加・編集・削除・並び替え・初期テンプレ復元が可能。</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <div class="inline-flex border border-rule bg-paper">
+                  <button data-pattern="pattern1" class="pat-btn px-2.5 py-1 text-xs font-bold border-r border-rule">パターン1</button>
+                  <button data-pattern="pattern2" class="pat-btn px-2.5 py-1 text-xs font-bold border-r border-rule">パターン2</button>
+                  <button data-pattern="both" class="pat-btn px-2.5 py-1 text-xs font-bold">両方表示</button>
+                </div>
+                <button id="day-sched-edit-btn" type="button" class="px-2.5 py-1 text-xs font-bold border border-ink bg-paper hover:bg-stone-200">編集モード: OFF</button>
+                <button id="day-add-row-btn" type="button" class="hidden px-2.5 py-1 text-xs font-bold bg-ink text-white">＋ 行追加</button>
+                <button id="day-reset-sched-btn" type="button" class="hidden px-2.5 py-1 text-xs font-bold border border-rule bg-surface text-red-800 hover:bg-red-50">初期テンプレ復元</button>
+                <button id="now-toggle-btn" type="button" class="px-2.5 py-1 text-xs font-bold border border-rule bg-paper hover:bg-stone-200">現在時刻: ON</button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse text-sm min-w-[640px]">
+                <thead>
+                  <tr class="bg-paper border-b border-ink text-xs font-bold text-left">
+                    <th class="py-2 px-3 w-11 text-center no-print">済</th>
+                    <th class="py-2 px-3 w-32 num">時間</th>
+                    <th class="py-2 px-3 w-20">担当</th>
+                    <th class="py-2 px-3">内容</th>
+                    <th class="py-2 px-3 w-44">メモ</th>
+                    <th id="sched-op-th" class="py-2 px-2 w-24 text-center no-print hidden">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="schedule-tbody" class="divide-y divide-rule"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右スティッキー要約レール -->
+        <aside class="xl:col-span-4 xl:sticky xl:top-24 space-y-4 no-print">
+          <div class="sheet bg-surface border border-rule p-4 space-y-3">
+            <div class="flex items-center justify-between border-b border-rule pb-2">
+              <h2 class="text-sm font-bold">本日のサマリー・保存状態</h2>
+              <span id="rail-date" class="num text-xs font-bold text-muted"></span>
+            </div>
+            <div class="space-y-1.5 text-xs">
+              <div class="flex justify-between"><span class="text-muted">保存日時</span><span id="rail-saved" class="num font-bold text-hayaban-fg">未保存</span></div>
+              <div class="flex justify-between"><span class="text-muted">早番</span><span id="rail-hayaban" class="font-bold">-</span></div>
+              <div class="flex justify-between"><span class="text-muted">中番</span><span id="rail-nakaban" class="font-bold">-</span></div>
+              <div class="flex justify-between"><span class="text-muted">遅番</span><span id="rail-osobon" class="font-bold">-</span></div>
+              <div class="flex justify-between"><span class="text-muted">応援</span><span id="rail-ouen" class="font-bold">-</span></div>
+              <div class="flex justify-between"><span class="text-muted">出席 / 弁当</span><span id="rail-counts" class="num font-bold">-</span></div>
+            </div>
+            <div>
+              <div class="text-xs font-bold text-muted mb-1">LINE送付プレビュー</div>
+              <pre id="line-preview" class="whitespace-pre-wrap text-xs bg-paper border border-rule p-2.5 leading-relaxed font-sans"></pre>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="rail-save-btn" type="button" class="py-2 text-xs font-bold bg-hayaban-fg text-white">今すぐ保存</button>
+              <button id="rail-copy-btn" type="button" class="py-2 text-xs font-bold border border-ink bg-surface hover:bg-paper">LINEコピー</button>
+            </div>
+          </div>
+
+          <div class="sheet bg-surface border border-rule p-4 space-y-2">
+            <h3 class="text-xs font-bold text-muted uppercase">帰りの時間一覧</h3>
+            <ul id="rail-pickup-list" class="divide-y divide-rule text-xs"></ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== タブ2: 日別編成 ==================== -->
+    <section id="tab-roster" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="sheet bg-surface border border-rule p-4 space-y-4">
+          <h2 class="text-base font-bold border-b border-rule pb-2">スタッフ当番割り当て（複数可）</h2>
+          <div id="roster-shifts" class="space-y-3"></div>
+          <div class="border-t border-rule pt-3 space-y-2">
+            <label class="flex items-center gap-2 text-sm font-bold cursor-pointer">
+              <input id="bento-override" type="checkbox" class="w-4 h-4 accent-nakaban-fg" />
+              <span>弁当人数を手動上書き</span>
+            </label>
+            <div class="flex items-center gap-2">
+              <input id="bento-manual" type="number" min="0" max="100" class="num w-24 border border-rule px-2.5 py-1.5 text-sm font-bold" />
+              <span id="bento-hint" class="text-xs text-muted"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sheet bg-surface border border-rule p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-rule pb-2">
+            <div>
+              <h2 class="text-base font-bold">利用する生徒チェック</h2>
+              <p id="roster-student-summary" class="num text-xs text-muted"></p>
+            </div>
+            <div class="flex gap-1.5">
+              <button id="all-students-btn" type="button" class="px-2.5 py-1 text-xs font-bold border border-rule bg-paper hover:bg-stone-200">全選択</button>
+              <button id="none-students-btn" type="button" class="px-2.5 py-1 text-xs font-bold border border-rule bg-paper hover:bg-stone-200">全解除</button>
+            </div>
+          </div>
+          <div id="roster-students" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== タブ3: マスタ・設定 ==================== -->
+    <section id="tab-customize" class="hidden space-y-5">
+      <!-- 初期メンバー一括反映バナー -->
+      <div class="sheet bg-surface border border-ink p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-bold">初期メンバー（生徒11名・スタッフ6名）</h2>
+          <p class="text-xs text-muted mt-0.5">生徒：翔大、かなと、葵、こうだい、ネン、はやと、こうき、あき、ゆいな、あやと、まさはる ／ スタッフ：高橋、能崎、桑山、細谷、前田、応援</p>
+        </div>
+        <button id="reset-members-btn" type="button" class="px-3.5 py-2 text-xs font-bold bg-ink text-white hover:bg-stone-800">
+          初期メンバー（11名・6名）を反映／リセット
+        </button>
+      </div>
+
+      <!-- 対象日（平日リスト）の追加・削除 -->
+      <div class="sheet bg-surface border border-rule p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2">
+          <div>
+            <h2 class="text-base font-bold">対象日（冬休み平日）の管理</h2>
+            <p class="text-xs text-muted">初期値：2026年12月25日〜2027年1月8日の平日（10日）。追加・削除が可能です。</p>
+          </div>
+          <div class="flex gap-2">
+            <input id="add-date-input" type="date" class="num border border-rule px-2.5 py-1.5 text-sm" />
+            <button id="add-date-btn" type="button" class="px-3 py-1.5 text-xs font-bold bg-ink text-white">日付追加</button>
+          </div>
+        </div>
+        <div id="custom-dates-list" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- 生徒・スタッフマスタ -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="sheet bg-surface border border-rule p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-rule pb-2">
+            <h2 class="text-base font-bold">生徒マスタ</h2>
+            <span id="master-student-count" class="num text-xs text-muted"></span>
+          </div>
+          <div class="flex gap-2">
+            <input id="new-student" type="text" placeholder="生徒名を入力して追加" class="flex-1 border border-rule px-3 py-1.5 text-sm" />
+            <button id="add-student-btn" type="button" class="px-3.5 py-1.5 text-xs font-bold bg-ink text-white">追加</button>
+          </div>
+          <ul id="master-students" class="space-y-1.5 max-h-72 overflow-y-auto"></ul>
+        </div>
+
+        <div class="sheet bg-surface border border-rule p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-rule pb-2">
+            <h2 class="text-base font-bold">スタッフマスタ</h2>
+            <span id="master-staff-count" class="num text-xs text-muted"></span>
+          </div>
+          <div class="flex gap-2">
+            <input id="new-staff" type="text" placeholder="スタッフ名を入力して追加" class="flex-1 border border-rule px-3 py-1.5 text-sm" />
+            <button id="add-staff-btn" type="button" class="px-3.5 py-1.5 text-xs font-bold bg-ink text-white">追加</button>
+          </div>
+          <ul id="master-staff" class="space-y-1.5 max-h-72 overflow-y-auto"></ul>
+        </div>
+      </div>
+
+      <!-- 当番役割ルール -->
+      <div class="sheet bg-surface border border-rule p-4 space-y-3">
+        <div class="flex items-center justify-between border-b border-rule pb-2">
+          <h2 class="text-base font-bold">当番役割ルール（改行区切り）</h2>
+          <button id="save-roles-btn" type="button" class="px-3.5 py-1.5 text-xs font-bold bg-hayaban-fg text-white">役割を保存</button>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+          <div>
+            <label for="role-hayaban-ta" class="block text-xs font-bold text-hayaban-fg mb-1">早番</label>
+            <textarea id="role-hayaban-ta" rows="6" class="w-full border border-hayaban-bd bg-hayaban-bg/40 p-2.5 text-sm"></textarea>
+          </div>
+          <div>
+            <label for="role-nakaban-ta" class="block text-xs font-bold text-nakaban-fg mb-1">中番</label>
+            <textarea id="role-nakaban-ta" rows="6" class="w-full border border-nakaban-bd bg-nakaban-bg/40 p-2.5 text-sm"></textarea>
+          </div>
+          <div>
+            <label for="role-osobon-ta" class="block text-xs font-bold text-osobon-fg mb-1">遅番（児発担当）</label>
+            <textarea id="role-osobon-ta" rows="6" class="w-full border border-osobon-bd bg-osobon-bg/40 p-2.5 text-sm"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- 基準タイムスケジュール編集 -->
+      <div class="sheet bg-surface border border-rule p-4 space-y-3">
+        <div class="flex items-center justify-between border-b border-rule pb-2">
+          <h2 class="text-base font-bold">初期テンプレ・基準タイムスケジュール編集</h2>
+          <button id="add-sched-btn" type="button" class="px-3.5 py-1.5 text-xs font-bold bg-ink text-white">＋ 枠を追加</button>
+        </div>
+        <div id="custom-schedule-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'winter_support_v4';
+
+      const DEFAULT_DATES = [
+        '2026-12-25', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31',
+        '2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08'
+      ];
+
+      const DEFAULT_STUDENTS = [
+        '翔大', 'かなと', '葵', 'こうだい', 'ネン', 'はやと', 'こうき', 'あき', 'ゆいな', 'あやと', 'まさはる'
+      ];
+
+      const DEFAULT_STAFF = [
+        '高橋', '能崎', '桑山', '細谷', '前田', '応援'
+      ];
+
+      const DEFAULT_ROLES = {
+        hayaban: [
+          '出勤したらトレーニング準備と見守り'
+        ],
+        nakaban: [
+          '出勤したらすぐにやるご飯担当（ご飯炊く）',
+          '鍋の中に味噌とわかめを入れておく（味噌は溶かす・網に7割入れる、わかめは適量）',
+          'お湯ポッドの八割入れる',
+          'お皿にラップは無しで',
+          '翌日の弁当人数をLINEする'
+        ],
+        osobon: [
+          '欠席対応加算',
+          'メッセージ返信',
+          '翌日のお湯をポッドで沸かす',
+          'トイレ掃除・机掃除',
+          '電気・エアコンの確認',
+          '支援カード分配',
+          'シュレッダー（あれば）'
+        ]
+      };
+
+      const DEFAULT_SCHEDULE = [
+        { id: 's1',  time: '8:00～',      assignee: '早番', common: '早番出勤 順次受け入れ（帰りの時間を確認）', pattern1: '宿題タイム', pattern2: '宿題タイム' },
+        { id: 's2',  time: '8:30～',      assignee: '中番', common: '中番出勤 ごはん準備をする', pattern1: '', pattern2: '' },
+        { id: 's3',  time: '9:30～',      assignee: '遅番', common: '遅番出勤', pattern1: '', pattern2: '' },
+        { id: 's4',  time: '10:00',       assignee: '全体', common: '挨拶・日付確認・流れ説明', pattern1: '映画鑑賞', pattern2: 'おでかけ' },
+        { id: 's5',  time: '11:00',       assignee: '全体', common: '', pattern1: 'カラカラ積み木※玩具遊び', pattern2: 'おでかけ継続' },
+        { id: 's6',  time: '11:45',       assignee: '中番', common: '昼ごはん準備 中番が主に動く', pattern1: '', pattern2: '' },
+        { id: 's7',  time: '12:00',       assignee: '全体', common: 'いただきます', pattern1: '', pattern2: '' },
+        { id: 's8',  time: '12:10',       assignee: '全体', common: 'おかわりタイム', pattern1: '', pattern2: '' },
+        { id: 's9',  time: '12:30',       assignee: '全体', common: 'ごちそうさま ※みんな座ってします', pattern1: '', pattern2: '' },
+        { id: 's10', time: '13:00',       assignee: '全体', common: 'お楽しみタイム（映画鑑賞、玩具など）', pattern1: '', pattern2: '' },
+        { id: 's11', time: '13:45-14:15', assignee: '全体', common: '1時間目', pattern1: '', pattern2: '' },
+        { id: 's12', time: '14:30-15:00', assignee: '全体', common: '2時間目', pattern1: '', pattern2: '' },
+        { id: 's13', time: '15:30',       assignee: '全体', common: 'タブレットタイム（30分可／人数多い時は1人15分で第1部・第2部）', pattern1: '', pattern2: '' },
+        { id: 's14', time: '16:00',       assignee: '早番', common: '順次登園 早番は事務所で支援日誌', pattern1: '', pattern2: '' },
+        { id: 's15', time: '17:00',       assignee: '中番', common: '早番退勤 中番は事務所で支援日誌', pattern1: '', pattern2: '' },
+        { id: 's16', time: '18:00',       assignee: '遅番', common: '遅番 掃除や日誌、タスクの完了', pattern1: '', pattern2: '' },
+        { id: 's17', time: '18:30',       assignee: '全体', common: '退勤 お疲れさまでした。', pattern1: '', pattern2: '' }
+      ];
+
+      function cloneSchedule(list = DEFAULT_SCHEDULE) {
+        return list.map((x, idx) => ({ ...x, id: x.id || `s_${idx}_${Date.now()}` }));
+      }
+
+      function makeDay(students = DEFAULT_STUDENTS, staff = DEFAULT_STAFF, baseSchedule = DEFAULT_SCHEDULE) {
+        const studentLunch = {};
+        const studentPickup = {};
+        students.forEach((n) => {
+          studentLunch[n] = true;
+          studentPickup[n] = '16:30';
+        });
+        return {
+          hayabanStaff: staff.slice(0, 2),
+          nakabanStaff: staff.slice(2, 4),
+          osobonStaff: staff.slice(4, 5),
+          ouenStaff: staff.includes('応援') ? ['応援'] : [],
+          staffNote: '',
+          presentStudents: [...students],
+          studentLunch,
+          studentPickup,
+          studentMemos: {},
+          bentoOverride: false,
+          bentoManual: students.length,
+          patternMode: 'pattern1',
+          roleChecks: {},
+          schedule: cloneSchedule(baseSchedule),
+          scheduleChecks: {},
+          scheduleMemos: {},
+          dayMemo: '',
+          savedAt: null
+        };
+      }
+
+      function makeDefaultState() {
+        const days = {};
+        DEFAULT_DATES.forEach((d) => { days[d] = makeDay(); });
+        return {
+          dates: [...DEFAULT_DATES],
+          currentDate: DEFAULT_DATES[0],
+          activeTab: 'today',
+          highlightNow: true,
+          dayScheduleEdit: false,
+          students: [...DEFAULT_STUDENTS],
+          staff: [...DEFAULT_STAFF],
+          roles: {
+            hayaban: [...DEFAULT_ROLES.hayaban],
+            nakaban: [...DEFAULT_ROLES.nakaban],
+            osobon: [...DEFAULT_ROLES.osobon]
+          },
+          schedule: cloneSchedule(DEFAULT_SCHEDULE),
+          days,
+          lastSavedAt: null
+        };
+      }
+
+      let state = loadState();
+      let toastTimer = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return makeDefaultState();
+          const p = JSON.parse(raw);
+          const def = makeDefaultState();
+          const dates = Array.isArray(p.dates) && p.dates.length ? p.dates : def.dates;
+          const schedule = Array.isArray(p.schedule) && p.schedule.length ? cloneSchedule(p.schedule) : def.schedule;
+          const students = Array.isArray(p.students) && p.students.length ? p.students : def.students;
+          const staff = Array.isArray(p.staff) && p.staff.length ? p.staff : def.staff;
+          const days = {};
+          dates.forEach((d) => {
+            const rawDay = (p.days && p.days[d]) || {};
+            const base = makeDay(students, staff, schedule);
+            days[d] = {
+              ...base,
+              ...rawDay,
+              ouenStaff: Array.isArray(rawDay.ouenStaff) ? rawDay.ouenStaff : base.ouenStaff,
+              studentLunch: { ...base.studentLunch, ...(rawDay.studentLunch || {}) },
+              studentPickup: { ...base.studentPickup, ...(rawDay.studentPickup || {}) },
+              studentMemos: { ...(rawDay.studentMemos || {}) },
+              schedule: Array.isArray(rawDay.schedule) && rawDay.schedule.length ? cloneSchedule(rawDay.schedule) : cloneSchedule(schedule)
+            };
+          });
+          return {
+            ...def,
+            ...p,
+            dates,
+            currentDate: dates.includes(p.currentDate) ? p.currentDate : dates[0],
+            students,
+            staff,
+            schedule,
+            roles: { ...def.roles, ...(p.roles || {}) },
+            days
+          };
+        } catch {
+          return makeDefaultState();
+        }
+      }
+
+      function nowStamp() {
+        const d = new Date();
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+      }
+
+      function save(explicit = false) {
+        try {
+          const stamp = nowStamp();
+          state.lastSavedAt = stamp;
+          const day = getDay();
+          day.savedAt = stamp;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          updateSavedLabels();
+          if (explicit) toast(`保存しました（${stamp}）`);
+        } catch {
+          toast('保存容量の上限に達しました');
+        }
+      }
+
+      function updateSavedLabels() {
+        const txt = state.lastSavedAt ? `保存済 ${state.lastSavedAt}` : '未保存';
+        const hdr = document.getElementById('last-saved-label');
+        const rail = document.getElementById('rail-saved');
+        if (hdr) hdr.textContent = txt;
+        if (rail) rail.textContent = txt;
+      }
+
+      function getDay(date = state.currentDate) {
+        if (!state.days[date]) state.days[date] = makeDay(state.students, state.staff, state.schedule);
+        return state.days[date];
+      }
+
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+      }
+
+      function confirmBox(title, msg) {
+        return new Promise((resolve) => {
+          const dlg = document.getElementById('confirm-dialog');
+          document.getElementById('confirm-title').textContent = title;
+          document.getElementById('confirm-msg').textContent = msg;
+          dlg.classList.remove('hidden');
+          dlg.classList.add('flex');
+          const done = (v) => {
+            dlg.classList.add('hidden');
+            dlg.classList.remove('flex');
+            ok.onclick = cancel.onclick = null;
+            resolve(v);
+          };
+          const ok = document.getElementById('confirm-ok');
+          const cancel = document.getElementById('confirm-cancel');
+          ok.onclick = () => done(true);
+          cancel.onclick = () => done(false);
+        });
+      }
+
+      function esc(s) {
+        return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      function formatJpDate(iso) {
+        const d = new Date(iso + 'T00:00:00');
+        if (Number.isNaN(d.getTime())) return iso;
+        const w = ['日', '月', '火', '水', '木', '金', '土'][d.getDay()];
+        return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}（${w}）`;
+      }
+
+      function shiftBadge(role) {
+        if (role === '早番') return 'bg-hayaban-bg text-hayaban-fg border-hayaban-bd';
+        if (role === '中番') return 'bg-nakaban-bg text-nakaban-fg border-nakaban-bd';
+        if (role === '遅番') return 'bg-osobon-bg text-osobon-fg border-osobon-bd';
+        return 'bg-paper text-ink border-rule';
+      }
+
+      function computeBentoCount(day) {
+        if (day.bentoOverride) return Number(day.bentoManual || 0);
+        return day.presentStudents.filter((n) => day.studentLunch[n] !== false).length;
+      }
+
+      function buildLineSummary(day) {
+        const bento = computeBentoCount(day);
+        return [
+          `【${formatJpDate(state.currentDate)}】`,
+          `早:${day.hayabanStaff.join('・') || '-'} / 中:${day.nakabanStaff.join('・') || '-'} / 遅:${day.osobonStaff.join('・') || '-'}${day.ouenStaff.length ? ' / 応:' + day.ouenStaff.join('・') : ''}`,
+          `出席:${day.presentStudents.length}名 / 弁当:${bento}食`,
+          day.dayMemo ? `連絡:${day.dayMemo}` : ''
+        ].filter(Boolean).join('\n');
+      }
+
+      function highlightIndex(day) {
+        if (!state.highlightNow) return -1;
+        const now = new Date();
+        const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        if (state.currentDate !== todayIso) return -1;
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        let idx = -1;
+        (day.schedule || []).forEach((s, i) => {
+          const m = s.time.match(/(\d{1,2}):(\d{2})/);
+          if (m && nowMin >= parseInt(m[1], 10) * 60 + parseInt(m[2], 10)) idx = i;
+        });
+        return idx;
+      }
+
+      function setTab(tab) {
+        state.activeTab = tab;
+        ['today', 'roster', 'customize'].forEach((t) => {
+          document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        });
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const active = btn.dataset.tab === tab;
+          btn.className = `tab-btn px-3 py-1.5 text-xs sm:text-sm font-bold border-r last:border-r-0 border-rule ${
+            active ? 'bg-ink text-white' : 'bg-paper text-ink hover:bg-stone-200'
+          }`;
+        });
+        save();
+        render();
+      }
+
+      function render() {
+        const day = getDay();
+        renderDateStrip();
+        renderKpi(day);
+        renderTodayShiftEditors(day);
+        renderTodayRoster(day);
+        renderRoles(day);
+        renderSchedule(day);
+        renderRail(day);
+        renderRosterTab(day);
+        renderCustomizeTab();
+        updateSavedLabels();
+      }
+
+      function renderDateStrip() {
+        const strip = document.getElementById('date-strip');
+        strip.innerHTML = state.dates.map((iso) => {
+          const d = new Date(iso + 'T00:00:00');
+          const w = ['日', '月', '火', '水', '木', '金', '土'][d.getDay()];
+          const active = iso === state.currentDate;
+          return `<button type="button" data-d="${iso}" class="d-btn num shrink-0 px-2.5 py-1 text-xs font-bold border ${
+            active ? 'bg-ink text-white border-ink' : 'bg-surface text-ink border-rule hover:bg-stone-100'
+          }">${d.getMonth() + 1}/${d.getDate()}(${w})</button>`;
+        }).join('');
+        strip.querySelectorAll('.d-btn').forEach((b) => {
+          b.onclick = () => {
+            state.currentDate = b.dataset.d;
+            getDay(state.currentDate);
+            save();
+            render();
+          };
+        });
+        document.getElementById('date-picker').value = state.currentDate;
+      }
+
+      function renderKpi(day) {
+        document.getElementById('kpi-date').textContent = formatJpDate(state.currentDate);
+        document.getElementById('kpi-shift-summary').textContent =
+          `早:${day.hayabanStaff.join('・') || '-'} / 中:${day.nakabanStaff.join('・') || '-'} / 遅:${day.osobonStaff.join('・') || '-'}`;
+
+        const keys = [
+          ...state.roles.hayaban.map((_, i) => `hayaban_${i}`),
+          ...state.roles.nakaban.map((_, i) => `nakaban_${i}`),
+          ...state.roles.osobon.map((_, i) => `osobon_${i}`)
+        ];
+        const done = keys.filter((k) => day.roleChecks[k]).length;
+        const pct = keys.length ? Math.round((done / keys.length) * 100) : 0;
+        document.getElementById('kpi-roles').textContent = `${done} / ${keys.length}`;
+        document.getElementById('kpi-roles-bar').style.width = `${pct}%`;
+
+        document.getElementById('kpi-students').textContent = `${day.presentStudents.length}名`;
+        const bento = computeBentoCount(day);
+        document.getElementById('kpi-bento').textContent = `${bento}食`;
+        document.getElementById('kpi-bento-mode').textContent = day.bentoOverride ? '手動上書き' : '弁当フラグ連動';
+      }
+
+      function renderTodayShiftEditors(day) {
+        const defs = [
+          { key: 'hayabanStaff', label: '早番（8:00〜）', cls: 'bg-hayaban-fg text-white' },
+          { key: 'nakabanStaff', label: '中番（8:30〜）', cls: 'bg-nakaban-fg text-white' },
+          { key: 'osobonStaff',  label: '遅番（9:30〜）', cls: 'bg-osobon-fg text-white' },
+          { key: 'ouenStaff',    label: '応援',           cls: 'bg-ink text-white' }
+        ];
+        document.getElementById('today-shift-editors').innerHTML = defs.map((d) => `
+          <div class="border border-rule bg-paper p-2.5 space-y-2">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="text-xs font-bold">${d.label}</span>
+              <select data-tsh="${d.key}" class="tsh-sel border border-rule bg-surface px-1.5 py-0.5 text-xs">
+                <option value="">＋ 追加</option>
+                ${state.staff.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              ${(day[d.key] || []).map((n) => `<span class="print-staff-chip inline-flex items-center gap-1 text-sm font-extrabold px-2.5 py-0.5 border border-ink ${d.cls}">
+                ${esc(n)}<button type="button" data-tk="${d.key}" data-tn="${esc(n)}" class="tsh-del">×</button>
+              </span>`).join('') || '<span class="text-xs text-muted">未設定</span>'}
+            </div>
+          </div>
+        `).join('');
+
+        document.querySelectorAll('.tsh-sel').forEach((sel) => {
+          sel.onchange = () => {
+            if (!sel.value) return;
+            const d = getDay();
+            d[sel.dataset.tsh] = d[sel.dataset.tsh] || [];
+            if (!d[sel.dataset.tsh].includes(sel.value)) d[sel.dataset.tsh].push(sel.value);
+            save();
+            render();
+          };
+        });
+        document.querySelectorAll('.tsh-del').forEach((btn) => {
+          btn.onclick = () => {
+            const d = getDay();
+            d[btn.dataset.tk] = (d[btn.dataset.tk] || []).filter((n) => n !== btn.dataset.tn);
+            save();
+            render();
+          };
+        });
+
+        const sn = document.getElementById('staff-day-note');
+        sn.value = day.staffNote || '';
+        sn.onchange = () => { day.staffNote = sn.value; save(); };
+      }
+
+      function renderTodayRoster(day) {
+        document.getElementById('today-child-count').textContent =
+          `出席 ${day.presentStudents.length} / ${state.students.length}名 ／ 弁当 ${computeBentoCount(day)}食`;
+
+        const grid = document.getElementById('today-students-grid');
+        grid.innerHTML = state.students.map((name) => {
+          const present = day.presentStudents.includes(name);
+          const lunch = day.studentLunch[name] !== false;
+          const pickup = day.studentPickup[name] || '16:30';
+          const memo = day.studentMemos[name] || '';
+          return `<div class="border ${present ? 'border-ink bg-surface' : 'border-rule bg-paper opacity-65'} p-2.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label class="flex items-center gap-2 text-sm font-bold cursor-pointer">
+                <input type="checkbox" data-st="${esc(name)}" ${present ? 'checked' : ''} class="st-cb w-4 h-4 accent-hayaban-fg" />
+                <span>${esc(name)}</span>
+              </label>
+              <label class="flex items-center gap-1 text-xs font-bold cursor-pointer ${lunch ? 'text-nakaban-fg' : 'text-muted'}">
+                <input type="checkbox" data-sl="${esc(name)}" ${lunch ? 'checked' : ''} class="sl-cb w-3.5 h-3.5 accent-nakaban-fg" />
+                <span>弁当</span>
+              </label>
+            </div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="text-muted shrink-0">帰り</span>
+              <input type="time" data-sp="${esc(name)}" value="${esc(pickup)}" class="sp-inp num border border-rule bg-paper px-1.5 py-0.5 text-xs" />
+              <input type="text" data-stm="${esc(name)}" value="${esc(memo)}" placeholder="メモ" class="st-memo flex-1 min-w-0 border border-rule bg-paper px-1.5 py-0.5 text-xs focus:bg-surface focus:outline-none" />
+            </div>
+          </div>`;
+        }).join('');
+
+        grid.querySelectorAll('.st-cb').forEach((cb) => {
+          cb.onchange = () => {
+            const d = getDay();
+            const n = cb.dataset.st;
+            d.presentStudents = cb.checked
+              ? Array.from(new Set([...d.presentStudents, n]))
+              : d.presentStudents.filter((x) => x !== n);
+            save();
+            render();
+          };
+        });
+        grid.querySelectorAll('.sl-cb').forEach((cb) => {
+          cb.onchange = () => { getDay().studentLunch[cb.dataset.sl] = cb.checked; save(); renderKpi(getDay()); renderRail(getDay()); };
+        });
+        grid.querySelectorAll('.sp-inp').forEach((inp) => {
+          inp.onchange = () => { getDay().studentPickup[inp.dataset.sp] = inp.value; save(); renderRail(getDay()); };
+        });
+        grid.querySelectorAll('.st-memo').forEach((inp) => {
+          inp.onchange = () => { getDay().studentMemos[inp.dataset.stm] = inp.value; save(); };
+        });
+
+        const memoEl = document.getElementById('day-memo');
+        memoEl.value = day.dayMemo || '';
+        memoEl.onchange = () => { day.dayMemo = memoEl.value; save(); renderRail(day); };
+      }
+
+      function renderRoles(day) {
+        const defs = [
+          { key: 'hayaban', staff: day.hayabanStaff, cls: 'bg-hayaban-fg text-white' },
+          { key: 'nakaban', staff: day.nakabanStaff, cls: 'bg-nakaban-fg text-white' },
+          { key: 'osobon',  staff: day.osobonStaff,  cls: 'bg-osobon-fg text-white' }
+        ];
+        defs.forEach(({ key, staff, cls }) => {
+          document.getElementById(`staff-${key}`).innerHTML = staff.length
+            ? staff.map((n) => `<span class="print-staff-chip text-sm font-extrabold px-2.5 py-0.5 border border-ink ${cls}">${esc(n)}</span>`).join('')
+            : '<span class="text-xs text-muted">担当未設定</span>';
+
+          const items = state.roles[key] || [];
+          const done = items.filter((_, i) => day.roleChecks[`${key}_${i}`]).length;
+          document.getElementById(`cnt-${key}`).textContent = `${done}/${items.length}`;
+
+          document.getElementById(`list-${key}`).innerHTML = items.map((txt, i) => {
+            const k = `${key}_${i}`;
+            const chk = !!day.roleChecks[k];
+            return `<li>
+              <label class="flex items-start gap-2.5 text-sm leading-snug cursor-pointer">
+                <input type="checkbox" data-rk="${k}" ${chk ? 'checked' : ''} class="rk-cb mt-0.5 w-4 h-4 accent-ink shrink-0" />
+                <span class="${chk ? 'line-through text-muted' : 'text-ink'}">${esc(txt)}</span>
+              </label>
+            </li>`;
+          }).join('');
+        });
+        document.querySelectorAll('.rk-cb').forEach((cb) => {
+          cb.onchange = () => {
+            getDay().roleChecks[cb.dataset.rk] = cb.checked;
+            save();
+            renderKpi(getDay());
+            renderRoles(getDay());
+          };
+        });
+      }
+
+      function renderSchedule(day) {
+        const editing = !!state.dayScheduleEdit;
+        document.querySelectorAll('.pat-btn').forEach((btn) => {
+          const on = btn.dataset.pattern === day.patternMode;
+          btn.className = `pat-btn px-2.5 py-1 text-xs font-bold border-r last:border-r-0 border-rule ${
+            on ? 'bg-ink text-white' : 'bg-paper text-ink hover:bg-stone-200'
+          }`;
+        });
+        const editBtn = document.getElementById('day-sched-edit-btn');
+        editBtn.textContent = `編集モード: ${editing ? 'ON' : 'OFF'}`;
+        editBtn.className = `px-2.5 py-1 text-xs font-bold border ${editing ? 'bg-ink text-white border-ink' : 'border-ink bg-paper hover:bg-stone-200'}`;
+        document.getElementById('day-add-row-btn').classList.toggle('hidden', !editing);
+        document.getElementById('day-reset-sched-btn').classList.toggle('hidden', !editing);
+        document.getElementById('sched-op-th').classList.toggle('hidden', !editing);
+        document.getElementById('now-toggle-btn').textContent = `現在時刻: ${state.highlightNow ? 'ON' : 'OFF'}`;
+
+        document.getElementById('print-schedule-date').textContent = formatJpDate(state.currentDate);
+        const fmtStaffChips = (list) => (list && list.length)
+          ? list.map((n) => `<span class="print-staff-name">${esc(n)}</span>`).join('')
+          : '<span class="print-staff-name">-</span>';
+        document.getElementById('print-schedule-meta').innerHTML =
+          `早番：${fmtStaffChips(day.hayabanStaff)} ／ 中番：${fmtStaffChips(day.nakabanStaff)} ／ 遅番：${fmtStaffChips(day.osobonStaff)}${day.ouenStaff.length ? ' ／ 応援：' + fmtStaffChips(day.ouenStaff) : ''} ／ <span class="print-staff-names">出席（${day.presentStudents.length}名）：${esc(day.presentStudents.join('、') || '-')} ／ 弁当：${computeBentoCount(day)}食</span>`;
+
+        const hi = highlightIndex(day);
+        const rows = day.schedule || [];
+        const tbody = document.getElementById('schedule-tbody');
+        tbody.innerHTML = rows.map((row, idx) => {
+          const chk = !!day.scheduleChecks[row.id];
+          const lines = [];
+          if (row.common) lines.push(`<div class="font-medium text-ink">${esc(row.common)}</div>`);
+          if ((day.patternMode === 'pattern1' || day.patternMode === 'both') && row.pattern1) {
+            lines.push(`<div class="text-xs font-bold text-hayaban-fg mt-0.5">[P1] ${esc(row.pattern1)}</div>`);
+          }
+          if ((day.patternMode === 'pattern2' || day.patternMode === 'both') && row.pattern2) {
+            lines.push(`<div class="text-xs font-bold text-nakaban-fg mt-0.5">[P2] ${esc(row.pattern2)}</div>`);
+          }
+
+          const contentCell = editing
+            ? `<div class="space-y-1">
+                <input type="text" data-i="${idx}" data-f="common" value="${esc(row.common)}" placeholder="共通内容" class="dse w-full border border-rule bg-paper px-2 py-1 text-xs" />
+                <div class="grid grid-cols-2 gap-1">
+                  <input type="text" data-i="${idx}" data-f="pattern1" value="${esc(row.pattern1)}" placeholder="P1" class="dse border border-hayaban-bd bg-hayaban-bg/40 px-1.5 py-0.5 text-xs" />
+                  <input type="text" data-i="${idx}" data-f="pattern2" value="${esc(row.pattern2)}" placeholder="P2" class="dse border border-nakaban-bd bg-nakaban-bg/40 px-1.5 py-0.5 text-xs" />
+                </div>
+              </div>`
+            : `<div class="${chk ? 'line-through text-muted' : ''}">${lines.join('') || '<span class="text-muted text-xs">-</span>'}</div>`;
+
+          const timeCell = editing
+            ? `<input type="text" data-i="${idx}" data-f="time" value="${esc(row.time)}" class="dse num w-28 border border-rule bg-paper px-1.5 py-1 text-xs font-bold" />`
+            : `<span class="num text-xs font-bold whitespace-nowrap">${esc(row.time)}${idx === hi ? ' <span class="px-1 bg-nakaban-fg text-white text-[10px]">今</span>' : ''}</span>`;
+
+          const assigneeCell = editing
+            ? `<select data-i="${idx}" data-f="assignee" class="dse border border-rule bg-paper px-1.5 py-1 text-xs font-bold">
+                ${['全体', '早番', '中番', '遅番'].map((a) => `<option value="${a}" ${row.assignee === a ? 'selected' : ''}>${a}</option>`).join('')}
+              </select>`
+            : `<span class="inline-block text-xs font-bold px-2 py-0.5 border ${shiftBadge(row.assignee)}">${esc(row.assignee)}</span>`;
+
+          const opCell = editing
+            ? `<td class="py-2 px-2 text-center no-print whitespace-nowrap">
+                <button type="button" data-i="${idx}" data-d="-1" class="dsmv px-1.5 py-0.5 text-xs border border-rule bg-paper">↑</button>
+                <button type="button" data-i="${idx}" data-d="1" class="dsmv px-1.5 py-0.5 text-xs border border-rule bg-paper">↓</button>
+                <button type="button" data-i="${idx}" class="dsdel px-1.5 py-0.5 text-xs border border-rule bg-paper text-red-800">×</button>
+              </td>`
+            : '';
+
+          return `<tr class="${idx === hi ? 'now-row' : chk ? 'bg-paper/70' : ''}">
+            <td class="py-2 px-3 text-center no-print">
+              <input type="checkbox" data-sc="${row.id}" ${chk ? 'checked' : ''} class="sc-cb w-4 h-4 accent-hayaban-fg" />
+            </td>
+            <td class="py-2 px-3">${timeCell}</td>
+            <td class="py-2 px-3">${assigneeCell}</td>
+            <td class="py-2 px-3">${contentCell}</td>
+            <td class="py-2 px-3"><input type="text" data-sm="${row.id}" value="${esc(day.scheduleMemos[row.id] || '')}" placeholder="メモ" class="sm-inp w-full border border-rule bg-paper px-2 py-1 text-xs focus:bg-surface focus:outline-none" /></td>
+            ${opCell}
+          </tr>`;
+        }).join('');
+
+        tbody.querySelectorAll('.sc-cb').forEach((cb) => {
+          cb.onchange = () => { getDay().scheduleChecks[cb.dataset.sc] = cb.checked; save(); renderSchedule(getDay()); };
+        });
+        tbody.querySelectorAll('.sm-inp').forEach((inp) => {
+          inp.onchange = () => { getDay().scheduleMemos[inp.dataset.sm] = inp.value; save(); };
+        });
+        tbody.querySelectorAll('.dse').forEach((el) => {
+          el.onchange = () => { getDay().schedule[Number(el.dataset.i)][el.dataset.f] = el.value; save(); renderSchedule(getDay()); };
+        });
+        tbody.querySelectorAll('.dsmv').forEach((btn) => {
+          btn.onclick = () => {
+            const d = getDay();
+            const i = Number(btn.dataset.i), t = i + Number(btn.dataset.d);
+            if (t < 0 || t >= d.schedule.length) return;
+            [d.schedule[i], d.schedule[t]] = [d.schedule[t], d.schedule[i]];
+            save(); renderSchedule(d);
+          };
+        });
+        tbody.querySelectorAll('.dsdel').forEach((btn) => {
+          btn.onclick = () => {
+            const d = getDay();
+            d.schedule.splice(Number(btn.dataset.i), 1);
+            save(); renderSchedule(d);
+          };
+        });
+      }
+
+      function renderRail(day) {
+        document.getElementById('rail-date').textContent = formatJpDate(state.currentDate);
+        document.getElementById('rail-hayaban').textContent = day.hayabanStaff.join('・') || '-';
+        document.getElementById('rail-nakaban').textContent = day.nakabanStaff.join('・') || '-';
+        document.getElementById('rail-osobon').textContent = day.osobonStaff.join('・') || '-';
+        document.getElementById('rail-ouen').textContent = (day.ouenStaff || []).join('・') || '-';
+        document.getElementById('rail-counts').textContent = `${day.presentStudents.length}名 / ${computeBentoCount(day)}食`;
+        document.getElementById('line-preview').textContent = buildLineSummary(day);
+
+        const list = document.getElementById('rail-pickup-list');
+        if (!day.presentStudents.length) {
+          list.innerHTML = '<li class="py-2 text-muted">出席なし</li>';
+          return;
+        }
+        list.innerHTML = day.presentStudents.map((n) => `
+          <li class="py-1.5 flex items-center justify-between gap-2">
+            <span class="font-medium">${esc(n)}${day.studentLunch[n] !== false ? ' <span class="text-[10px] text-nakaban-fg font-bold">[弁]</span>' : ''}</span>
+            <span class="num text-muted font-bold">${esc(day.studentPickup[n] || '16:30')}</span>
+          </li>
+        `).join('');
+      }
+
+      function renderRosterTab(day) {
+        const shifts = [
+          { key: 'hayabanStaff', label: '早番（8:00〜）', cls: 'bg-hayaban-fg text-white' },
+          { key: 'nakabanStaff', label: '中番（8:30〜）', cls: 'bg-nakaban-fg text-white' },
+          { key: 'osobonStaff',  label: '遅番（9:30〜）', cls: 'bg-osobon-fg text-white' },
+          { key: 'ouenStaff',    label: '応援',           cls: 'bg-ink text-white' }
+        ];
+        document.getElementById('roster-shifts').innerHTML = shifts.map((s) => `
+          <div class="border border-rule bg-paper p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold">${s.label}</span>
+              <select data-rsel="${s.key}" class="rsel border border-rule bg-surface px-2 py-1 text-xs">
+                <option value="">＋ 追加</option>
+                ${state.staff.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${(day[s.key] || []).map((n) => `<span class="print-staff-chip inline-flex items-center gap-1 text-sm font-extrabold px-2.5 py-0.5 border border-ink ${s.cls}">
+                ${esc(n)}<button type="button" data-rk="${s.key}" data-rn="${esc(n)}" class="rdel">×</button>
+              </span>`).join('') || '<span class="text-xs text-muted">未設定</span>'}
+            </div>
+          </div>
+        `).join('');
+
+        document.querySelectorAll('.rsel').forEach((sel) => {
+          sel.onchange = () => {
+            if (!sel.value) return;
+            const d = getDay();
+            d[sel.dataset.rsel] = d[sel.dataset.rsel] || [];
+            if (!d[sel.dataset.rsel].includes(sel.value)) d[sel.dataset.rsel].push(sel.value);
+            save();
+            render();
+          };
+        });
+        document.querySelectorAll('.rdel').forEach((btn) => {
+          btn.onclick = () => {
+            const d = getDay();
+            d[btn.dataset.rk] = (d[btn.dataset.rk] || []).filter((n) => n !== btn.dataset.rn);
+            save();
+            render();
+          };
+        });
+
+        const ov = document.getElementById('bento-override');
+        const man = document.getElementById('bento-manual');
+        ov.checked = !!day.bentoOverride;
+        man.disabled = !day.bentoOverride;
+        man.value = day.bentoOverride ? day.bentoManual : computeBentoCount(day);
+        document.getElementById('bento-hint').textContent = `弁当フラグ合計: ${computeBentoCount(day)}食`;
+        ov.onchange = () => { day.bentoOverride = ov.checked; save(); render(); };
+        man.onchange = () => { day.bentoManual = Math.max(0, parseInt(man.value, 10) || 0); save(); renderKpi(day); };
+
+        document.getElementById('roster-student-summary').textContent = `${day.presentStudents.length} / ${state.students.length}名 出席`;
+        document.getElementById('roster-students').innerHTML = state.students.map((n) => {
+          const chk = day.presentStudents.includes(n);
+          return `<label class="flex items-center gap-2 border px-2.5 py-2 text-sm font-medium cursor-pointer ${chk ? 'border-ink bg-hayaban-bg/50' : 'border-rule bg-paper'}">
+            <input type="checkbox" data-rst="${esc(n)}" ${chk ? 'checked' : ''} class="rst-cb w-4 h-4 accent-hayaban-fg" />
+            <span>${esc(n)}</span>
+          </label>`;
+        }).join('');
+        document.querySelectorAll('.rst-cb').forEach((cb) => {
+          cb.onchange = () => {
+            const d = getDay();
+            d.presentStudents = cb.checked
+              ? Array.from(new Set([...d.presentStudents, cb.dataset.rst]))
+              : d.presentStudents.filter((n) => n !== cb.dataset.rst);
+            save();
+            render();
+          };
+        });
+      }
+
+      function renderCustomizeTab() {
+        document.getElementById('master-student-count').textContent = `${state.students.length}名`;
+        document.getElementById('master-staff-count').textContent = `${state.staff.length}名`;
+
+        document.getElementById('custom-dates-list').innerHTML = state.dates.map((iso) => `
+          <span class="num inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 border ${iso === state.currentDate ? 'bg-ink text-white border-ink' : 'bg-paper border-rule'}">
+            ${esc(formatJpDate(iso))}
+            <button type="button" data-dd="${iso}" class="dd-btn hover:text-red-500">×</button>
+          </span>
+        `).join('');
+        document.querySelectorAll('.dd-btn').forEach((b) => {
+          b.onclick = async () => {
+            if (state.dates.length <= 1) return toast('最低1日は残してください');
+            if (!await confirmBox('日付削除', `${b.dataset.dd} を対象日から外しますか？`)) return;
+            state.dates = state.dates.filter((d) => d !== b.dataset.dd);
+            if (state.currentDate === b.dataset.dd) state.currentDate = state.dates[0];
+            save();
+            render();
+          };
+        });
+
+        const renderMaster = (id, list, kind) => {
+          const ul = document.getElementById(id);
+          ul.innerHTML = list.map((name, i) => `
+            <li class="flex items-center gap-1.5 border border-rule bg-paper px-2 py-1.5">
+              <span class="num text-xs text-muted w-5 text-right">${i + 1}</span>
+              <input type="text" data-kind="${kind}" data-i="${i}" value="${esc(name)}" class="m-ren flex-1 min-w-0 border border-rule bg-surface px-2 py-0.5 text-sm" />
+              <button type="button" data-kind="${kind}" data-i="${i}" data-d="-1" class="m-mv px-1.5 py-0.5 text-xs border border-rule bg-surface" aria-label="上へ">↑</button>
+              <button type="button" data-kind="${kind}" data-i="${i}" data-d="1" class="m-mv px-1.5 py-0.5 text-xs border border-rule bg-surface" aria-label="下へ">↓</button>
+              <button type="button" data-kind="${kind}" data-i="${i}" class="m-del text-xs font-bold text-red-800 px-1.5">削除</button>
+            </li>
+          `).join('');
+
+          ul.querySelectorAll('.m-ren').forEach((inp) => {
+            inp.onchange = () => {
+              const arr = inp.dataset.kind === 'st' ? state.students : state.staff;
+              const i = Number(inp.dataset.i);
+              const oldN = arr[i];
+              const newN = inp.value.trim();
+              if (!newN) return;
+              arr[i] = newN;
+              Object.values(state.days).forEach((d) => {
+                d.presentStudents = d.presentStudents.map((x) => x === oldN ? newN : x);
+                ['hayabanStaff', 'nakabanStaff', 'osobonStaff', 'ouenStaff'].forEach((k) => {
+                  d[k] = (d[k] || []).map((x) => x === oldN ? newN : x);
+                });
+              });
+              save();
+              render();
+            };
+          });
+
+          ul.querySelectorAll('.m-mv').forEach((btn) => {
+            btn.onclick = () => {
+              const arr = btn.dataset.kind === 'st' ? state.students : state.staff;
+              const i = Number(btn.dataset.i);
+              const t = i + Number(btn.dataset.d);
+              if (t < 0 || t >= arr.length) return;
+              [arr[i], arr[t]] = [arr[t], arr[i]];
+              save();
+              render();
+            };
+          });
+
+          ul.querySelectorAll('.m-del').forEach((btn) => {
+            btn.onclick = async () => {
+              const arr = btn.dataset.kind === 'st' ? state.students : state.staff;
+              const i = Number(btn.dataset.i);
+              const name = arr[i];
+              if (!await confirmBox('削除確認', `「${name}」を削除しますか？`)) return;
+              arr.splice(i, 1);
+              save();
+              render();
+            };
+          });
+        };
+        renderMaster('master-students', state.students, 'st');
+        renderMaster('master-staff', state.staff, 'sf');
+
+        document.getElementById('role-hayaban-ta').value = state.roles.hayaban.join('\n');
+        document.getElementById('role-nakaban-ta').value = state.roles.nakaban.join('\n');
+        document.getElementById('role-osobon-ta').value = state.roles.osobon.join('\n');
+
+        const sList = document.getElementById('custom-schedule-list');
+        sList.innerHTML = state.schedule.map((row, i) => `
+          <div class="border border-rule bg-paper p-3 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" data-i="${i}" data-f="time" value="${esc(row.time)}" class="se num w-28 border border-rule bg-surface px-2 py-1 text-xs font-bold" />
+              <select data-i="${i}" data-f="assignee" class="se border border-rule bg-surface px-2 py-1 text-xs font-bold">
+                ${['全体', '早番', '中番', '遅番'].map((a) => `<option value="${a}" ${row.assignee === a ? 'selected' : ''}>${a}</option>`).join('')}
+              </select>
+              <div class="ml-auto flex gap-1">
+                <button type="button" data-i="${i}" data-d="-1" class="smv px-2 py-0.5 text-xs border border-rule bg-surface">↑</button>
+                <button type="button" data-i="${i}" data-d="1" class="smv px-2 py-0.5 text-xs border border-rule bg-surface">↓</button>
+                <button type="button" data-i="${i}" class="sdel px-2 py-0.5 text-xs border border-rule bg-surface text-red-800">削除</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+              <input type="text" data-i="${i}" data-f="common" value="${esc(row.common)}" placeholder="共通内容" class="se border border-rule bg-surface px-2 py-1 text-xs" />
+              <input type="text" data-i="${i}" data-f="pattern1" value="${esc(row.pattern1)}" placeholder="パターン1" class="se border border-hayaban-bd bg-hayaban-bg/40 px-2 py-1 text-xs" />
+              <input type="text" data-i="${i}" data-f="pattern2" value="${esc(row.pattern2)}" placeholder="パターン2" class="se border border-nakaban-bd bg-nakaban-bg/40 px-2 py-1 text-xs" />
+            </div>
+          </div>
+        `).join('');
+
+        sList.querySelectorAll('.se').forEach((el) => {
+          el.onchange = () => { state.schedule[el.dataset.i][el.dataset.f] = el.value; save(); renderSchedule(getDay()); };
+        });
+        sList.querySelectorAll('.smv').forEach((btn) => {
+          btn.onclick = () => {
+            const i = Number(btn.dataset.i), t = i + Number(btn.dataset.d);
+            if (t < 0 || t >= state.schedule.length) return;
+            [state.schedule[i], state.schedule[t]] = [state.schedule[t], state.schedule[i]];
+            save(); render();
+          };
+        });
+        sList.querySelectorAll('.sdel').forEach((btn) => {
+          btn.onclick = async () => {
+            if (!await confirmBox('削除確認', 'このスケジュール枠を削除しますか？')) return;
+            state.schedule.splice(Number(btn.dataset.i), 1);
+            save(); render();
+          };
+        });
+      }
+
+      async function resetMembersToDefault() {
+        if (!await confirmBox('初期メンバー反映', '生徒11名・スタッフ6名の初期リストを反映し、各日の出席・弁当初期設定を整えますか？')) return;
+        state.students = [...DEFAULT_STUDENTS];
+        state.staff = [...DEFAULT_STAFF];
+        state.dates.forEach((d) => {
+          const day = getDay(d);
+          day.presentStudents = [...DEFAULT_STUDENTS];
+          DEFAULT_STUDENTS.forEach((n) => {
+            if (day.studentLunch[n] === undefined) day.studentLunch[n] = true;
+            if (!day.studentPickup[n]) day.studentPickup[n] = '16:30';
+          });
+          day.hayabanStaff = DEFAULT_STAFF.slice(0, 2);
+          day.nakabanStaff = DEFAULT_STAFF.slice(2, 4);
+          day.osobonStaff = DEFAULT_STAFF.slice(4, 5);
+          day.ouenStaff = ['応援'];
+        });
+        save(true);
+        render();
+        toast('初期メンバー（11名・6名）を反映しました');
+      }
+
+      function copyLine() {
+        const text = buildLineSummary(getDay());
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        toast('LINE用サマリーをコピーしました');
+      }
+
+      // イベント登録
+      document.querySelectorAll('.tab-btn').forEach((b) => { b.onclick = () => setTab(b.dataset.tab); });
+      document.getElementById('jump-roster-btn').onclick = () => setTab('roster');
+      document.getElementById('header-reset-members-btn').onclick = resetMembersToDefault;
+      document.getElementById('reset-members-btn').onclick = resetMembersToDefault;
+
+      document.getElementById('save-now-btn').onclick = () => save(true);
+      document.getElementById('rail-save-btn').onclick = () => save(true);
+      document.getElementById('rail-copy-btn').onclick = copyLine;
+      document.getElementById('copy-line-btn').onclick = copyLine;
+
+      document.getElementById('today-all-btn').onclick = () => { getDay().presentStudents = [...state.students]; save(); render(); };
+      document.getElementById('today-none-btn').onclick = () => { getDay().presentStudents = []; save(); render(); };
+      document.getElementById('quick-add-child-btn').onclick = () => {
+        const inp = document.getElementById('quick-add-child');
+        const n = inp.value.trim();
+        if (!n) return;
+        if (!state.students.includes(n)) state.students.push(n);
+        const d = getDay();
+        if (!d.presentStudents.includes(n)) d.presentStudents.push(n);
+        d.studentLunch[n] = true;
+        d.studentPickup[n] = '16:30';
+        inp.value = '';
+        save(); render(); toast(`「${n}」を追加しました`);
+      };
+
+      document.getElementById('day-sched-edit-btn').onclick = () => {
+        state.dayScheduleEdit = !state.dayScheduleEdit;
+        save(); renderSchedule(getDay());
+      };
+      document.getElementById('day-add-row-btn').onclick = () => {
+        getDay().schedule.push({ id: 'ds_' + Date.now(), time: '17:30', assignee: '全体', common: '新しい枠', pattern1: '', pattern2: '' });
+        save(); renderSchedule(getDay());
+      };
+      document.getElementById('day-reset-sched-btn').onclick = async () => {
+        if (!await confirmBox('初期テンプレ復元', 'この日のタイムスケジュールを初期テンプレに戻しますか？')) return;
+        getDay().schedule = cloneSchedule(state.schedule);
+        save(); renderSchedule(getDay()); toast('初期テンプレに戻しました');
+      };
+
+      document.getElementById('prev-date-btn').onclick = () => {
+        const i = state.dates.indexOf(state.currentDate);
+        if (i > 0) { state.currentDate = state.dates[i - 1]; save(); render(); }
+      };
+      document.getElementById('next-date-btn').onclick = () => {
+        const i = state.dates.indexOf(state.currentDate);
+        if (i >= 0 && i < state.dates.length - 1) { state.currentDate = state.dates[i + 1]; save(); render(); }
+      };
+      document.getElementById('date-picker').onchange = (e) => {
+        if (!e.target.value) return;
+        state.currentDate = e.target.value;
+        if (!state.dates.includes(state.currentDate)) {
+          state.dates = [...state.dates, state.currentDate].sort();
+        }
+        getDay(state.currentDate);
+        save(); render();
+      };
+
+      document.querySelectorAll('.pat-btn').forEach((b) => {
+        b.onclick = () => { getDay().patternMode = b.dataset.pattern; save(); renderSchedule(getDay()); };
+      });
+      document.getElementById('now-toggle-btn').onclick = () => {
+        state.highlightNow = !state.highlightNow; save(); renderSchedule(getDay());
+      };
+
+      document.getElementById('reset-checks-btn').onclick = async () => {
+        if (!await confirmBox('チェック解除', '本日の役割チェックをすべて外しますか？')) return;
+        getDay().roleChecks = {}; save(); render();
+      };
+
+      document.getElementById('all-students-btn').onclick = () => { getDay().presentStudents = [...state.students]; save(); render(); };
+      document.getElementById('none-students-btn').onclick = () => { getDay().presentStudents = []; save(); render(); };
+
+      document.getElementById('add-date-btn').onclick = () => {
+        const v = document.getElementById('add-date-input').value;
+        if (!v) return;
+        if (!state.dates.includes(v)) { state.dates = [...state.dates, v].sort(); getDay(v); save(); render(); toast('日付を追加しました'); }
+      };
+      document.getElementById('add-student-btn').onclick = () => {
+        const inp = document.getElementById('new-student');
+        const n = inp.value.trim();
+        if (!n) return;
+        if (!state.students.includes(n)) {
+          state.students.push(n);
+          const d = getDay();
+          d.studentLunch[n] = true;
+          d.studentPickup[n] = '16:30';
+          inp.value = '';
+          save(); render(); toast('生徒を追加しました');
+        }
+      };
+      document.getElementById('add-staff-btn').onclick = () => {
+        const inp = document.getElementById('new-staff');
+        const n = inp.value.trim();
+        if (!n) return;
+        if (!state.staff.includes(n)) { state.staff.push(n); inp.value = ''; save(); render(); toast('スタッフを追加しました'); }
+      };
+      document.getElementById('save-roles-btn').onclick = () => {
+        const split = (id) => document.getElementById(id).value.split('\n').map((s) => s.trim()).filter(Boolean);
+        state.roles.hayaban = split('role-hayaban-ta');
+        state.roles.nakaban = split('role-nakaban-ta');
+        state.roles.osobon = split('role-osobon-ta');
+        save(true); render();
+      };
+      document.getElementById('add-sched-btn').onclick = () => {
+        state.schedule.push({ id: 's_' + Date.now(), time: '19:00', assignee: '全体', common: '新しい枠', pattern1: '', pattern2: '' });
+        save(); render(); toast('枠を追加しました');
+      };
+
+      document.getElementById('print-schedule-btn').onclick = () => {
+        setTab('today');
+        document.body.classList.add('print-schedule-only');
+        window.print();
+        setTimeout(() => document.body.classList.remove('print-schedule-only'), 300);
+      };
+      document.getElementById('print-all-btn').onclick = () => {
+        setTab('today');
+        document.body.classList.remove('print-schedule-only');
+        window.print();
+      };
+
+      document.getElementById('export-btn').onclick = () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `winter_support_${state.currentDate}.json`; a.click();
+        URL.revokeObjectURL(url); toast('JSONを出力しました');
+      };
+      document.getElementById('import-input').onchange = (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const p = JSON.parse(r.result);
+            if (!Array.isArray(p.students) || !Array.isArray(p.staff)) throw new Error();
+            state = { ...makeDefaultState(), ...p };
+            save(true); render(); toast('JSONを取り込みました');
+          } catch { toast('JSONの形式が正しくありません'); }
+        };
+        r.readAsText(f); e.target.value = '';
+      };
+      document.getElementById('reset-btn').onclick = async () => {
+        if (!await confirmBox('全初期化', '保存データをすべて初期値（12/25〜1/8の平日・生徒11名・スタッフ6名）に戻しますか？')) return;
+        localStorage.removeItem(STORAGE_KEY);
+        state = makeDefaultState();
+        save(true); setTab('today'); toast('初期化しました');
+      };
+
+      const tick = () => {
+        const n = new Date();
+        document.getElementById('clock').textContent = `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`;
+      };
+      tick();
+      setInterval(tick, 15000);
+      setInterval(() => { if (state.activeTab === 'today') renderSchedule(getDay()); }, 60000);
+
+      setTab(state.activeTab || 'today');
+    })();
+  </script>
+</body>
+</html>
